@@ -6,7 +6,7 @@ colorTo: blue
 sdk: static
 pinned: false
 license: mit
-short_description: 카파시 항공정비 매뉴얼 문체(ASD-STE100 80%) 실시간 검사·정제 및 TigerOS 5단계 신기술 공장 ($0)
+short_description: 카파시 ASD-STE100 80% 실시간 검사·정제 및 5단계 신기술 공장 ($0)
 ---
 
 # ✈️ ASD-STE100 Studio v2.0 — 카파시 비행기 정비 매뉴얼 문체 & TigerOS 5단계 신기술 공장
