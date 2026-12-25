@@ -501,35 +501,46 @@ def dissect_newtech(
     else:
         gate = "DROP"
 
+    is_cross_os = bool(re.search(r"ste100|표준|규칙|프롬프트|감사|os|공용|횡단", title + " " + mechanism, re.I))
+    asset_target = (
+        "/zzskills (zzskill[NNNN]) + /zzos (/zzNN 4조1셋트 · 전 프로젝트 횡단 공용 엔진 동시 승격)"
+        if (gate == "FULL" and is_cross_os)
+        else ("/zzskills (zzskill[NNNN] · 특정 도메인/사례 카트리지)" if gate != "DROP" else "1단계 요약만 보관 후 종료 (Drop)")
+    )
+
     md = (
         f"# [1단계 ASD-STE100 본질 해체] {title}\n\n"
         f"- **원본 URL**: {url or 'N/A'}\n"
-        f"- **게이트 판정**: **{gate}** (STE100 점수: `{rep.score}/100 ({rep.grade})` · 평균 문장 `{rep.avg_chars}자`)\n\n"
+        f"- **게이트 판정**: **{gate}** (STE100 점수: `{rep.score}/100 ({rep.grade})` · 평균 문장 `{rep.avg_chars}자` · 벤치마크 `33자→21자`)\n"
+        f"- **자산화 승격 기준**: {asset_target}\n\n"
         f"## 1. 문제 (Problem)\n{sections['problem']}\n\n"
         f"## 2. 핵심 메커니즘 (Mechanism)\n{sections['mechanism']}\n\n"
         f"## 3. 정량 효과 (Metric)\n{sections['metric']}\n\n"
         f"## 4. 제약 조건 (Constraint)\n{sections['constraint']}\n\n"
-        f"## 5. Clean-Room $0 대체 설계 (/zzsota + /zzopensource)\n{sections['oss']}\n"
+        f"## 5. Clean-Room $0 대체 설계 (/zzsota + /zzopensource)\n{sections['oss']}\n\n"
+        f"## 6. 5단계 표준 실행 경로\n"
+        f"- 실행 순서: `GitHub(원천)` -> `AWS(zzarchive.kr) · Vercel · HuggingFace` -> `모두아이(최종 URL 등록)`\n"
+        f"- 보고 순서: `(모두아이) - (AWS) - (허깅페이스) - (Vercel) - (GitHub)`\n"
     )
-    return {"title": title, "url": url, "gate": gate, "audit": asdict(rep), "markdown": md}
+    return {"title": title, "url": url, "gate": gate, "asset_target": asset_target, "audit": asdict(rep), "markdown": md}
 
 
 def cmd_guide() -> None:
     print("=" * 84)
-    print("  /zz56asd-ste100 (v2.0) — 카파시 ASD-STE100 (80% 규칙) & 신기술 5단계 표준 엔진")
+    print("  /zz56asd-ste100 (v2.0) — 카파시 ASD-STE100 (80% 규칙 · 33자->21자) & 5단계 표준 엔진")
     print("=" * 84)
     print("  [5대 STE100 규칙]")
-    print("   1) 1문장 = 1개념 (한국어 25자 / 영어 20단어 이내)")
+    print("   1) 1문장 = 1개념 (한국어 25자 / 영어 20단어 이내 · 벤치마크 33자->21자)")
     print("   2) 행위 주체 명시 + 능동태·현재형")
     print("   3) 1단어 = 1의미 (동의어 남용 금지)")
     print("   4) 결론 우선 · 꾸밈말/인사말/완곡어법 0%")
     print("   5) 숫자·조건 100% 보존 + 80% 유연성 원칙 + 4단계 설명 사다리")
-    print("  [TigerOS 신기술 복제·응용·자산화 5단계 표준]")
-    print("   Stage 1: ASD-STE100 본질 인지 + Go/Lite/Drop 게이트")
-    print("   Stage 2: /zzsota + /zzopensource $0 Clean-Room 복제 + /zzdod 실측")
-    print("   Stage 3: 새로운 상황 부여 → 독자 콘텐츠·Dual-Display 웹앱 창조")
-    print("   Stage 4: /zzassetization(/zzskills) 자산화 + 공용 규칙 시 /zzos 동시 승격")
-    print("   Stage 5: GitHub → AWS(zzarchive.kr) · Vercel · HF → 모두아이 5대 배포")
+    print("  [TigerOS 신기술 복제·응용·자산화 5단계 표준 & 4대 핵심 규칙]")
+    print("   Stage 1: ASD-STE100 5항목 본질 인지 + Drop(종료) / Lite(1->4) / Full(1->5) 게이트")
+    print("   Stage 2: /zzsota + /zzopensource $0 Clean-Room 복제 + /zzdod 정량 검증 의무화")
+    print("   Stage 3: 한국 실무/교육 새 상황 부여 -> Dual-Display(좌 Direct / 우 Craft) 독자 창조")
+    print("   Stage 4: /zzassetization(/zzskills 카트리지) + 전 프로젝트 횡단 공용 시 /zzos 동시 승격")
+    print("   Stage 5: 실행(GitHub -> AWS·Vercel·HF -> 모두아이) / 보고(모두아이 1순위)")
     print("=" * 84)
 
 
