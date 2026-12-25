@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASD-STE100 스튜디오 — 카파시 항공정비 매뉴얼 문체 · TigerOS 5단계 신기술 공장</title>
+<meta name="description" content="안드레 카파시의 ASD-STE100(80% 규칙) 실시간 정량 검사·자동 정제(33자→21자)·4종 업무 프롬프트·CLAUDE.md 주입·TigerOS 5단계 신기술 복제·응용·자산화 표준을 0원 오프라인으로 실행하는 Dual-Display 웹 스튜디오.">
+<style>
+:root{
+  --bg:#090D16;
+  --bg2:#0F172A;
+  --panel:#111A2E;
+  --panel2:#16223A;
+  --border:#22314F;
+  --border-hi:#334973;
+  --text:#F1F5F9;
+  --muted:#94A3B8;
+  --amber:#F59E0B;
+  --amber-soft:rgba(245,158,11,0.14);
+  --gold:#FACC15;
+  --cyan:#38BDF8;
+  --cyan-soft:rgba(56,189,248,0.14);
+  --emerald:#10B981;
+  --emerald-soft:rgba(16,185,129,0.15);
+  --red:#F87171;
+  --red-soft:rgba(248,113,113,0.16);
+  --font:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Code','D2Coding','Consolas',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.55;overflow-x:hidden}
+body{
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(245,158,11,0.08), transparent 36%),
+    radial-gradient(circle at 85% 12%, rgba(56,189,248,0.09), transparent 38%),
+    linear-gradient(rgba(148,163,184,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.03) 1px, transparent 1px);
+  background-size:100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+button,input,textarea,select{font-family:inherit;color:inherit}
+button{cursor:pointer}
+
+/* Top HUD Bar */
+.hud-bar{
+  position:sticky;top:0;z-index:100;
+  height:56px;padding:0 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:rgba(9,13,22,0.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-badge{
+  width:34px;height:34px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,#F59E0B,#38BDF8);
+  display:grid;place-items:center;font-weight:900;font-size:12px;color:#090D16;
+  box-shadow:0 0 18px rgba(245,158,11,0.35);
+}
+.brand-title{font-weight:800;font-size:15px;letter-spacing:-0.01em;white-space:nowrap}
+.brand-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.mode-tabs{display:flex;align-items:center;gap:6px;background:var(--bg2);padding:4px;border-radius:10px;border:1px solid var(--border)}
+.mode-btn{
+  border:none;background:transparent;color:var(--muted);
+  padding:6px 12px;border-radius:7px;font-size:12px;font-weight:700;transition:.15s;white-space:nowrap;
+}
+.mode-btn:hover{color:var(--text)}
+.mode-btn.active-dual{background:linear-gradient(135deg,rgba(245,158,11,0.22),rgba(56,189,248,0.22));color:#fff;border:1px solid rgba(148,163,184,0.3)}
+.mode-btn.active-direct{background:var(--amber-soft);color:var(--gold);border:1px solid rgba(245,158,11,0.45)}
+.mode-btn.active-craft{background:var(--cyan-soft);color:var(--cyan);border:1px solid rgba(56,189,248,0.45)}
+
+.hud-right{display:flex;align-items:center;gap:8px}
+.pill-tag{
+  font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;
+  background:var(--emerald-soft);color:#6EE7B7;border:1px solid rgba(16,185,129,0.35);white-space:nowrap;
+}
+
+/* Main Dual-Display Workspace */
+.workspace{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;
+  padding:14px;min-height:calc(100vh - 56px);align-items:start;
+}
+.workspace.view-direct{grid-template-columns:1fr}
+.workspace.view-direct #panel-craft{display:none}
+.workspace.view-craft{grid-template-columns:1fr}
+.workspace.view-craft #panel-direct{display:none}
+
+.studio-panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 10px 30px rgba(0,0,0,0.35);
+}
+.studio-panel.direct{border-top:3px solid var(--amber)}
+.studio-panel.craft{border-top:3px solid var(--cyan)}
+.studio-panel.fullscreen{
+  position:fixed;inset:8px;z-index:200;margin:0;height:calc(100vh - 16px);overflow-y:auto;
+}
+
+.panel-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 16px;background:rgba(15,23,42,0.88);border-bottom:1px solid var(--border);
+}
+.panel-head-left{display:flex;align-items:center;gap:9px;min-width:0}
+.panel-badge{
+  font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:0.04em;flex-shrink:0;
+}
+.badge-amber{background:var(--amber-soft);color:var(--gold);border:1px solid rgba(245,158,11,0.45)}
+.badge-cyan{background:var(--cyan-soft);color:var(--cyan);border:1px solid rgba(56,189,248,0.45)}
+.panel-title{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.fs-btn{
+  border:1px solid var(--border-hi);background:var(--panel2);color:var(--text);
+  padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;transition:.15s;flex-shrink:0;
+}
+.fs-btn:hover{border-color:var(--cyan);color:#fff}
+
+/* Sub Tabs */
+.sub-tabs{
+  display:flex;gap:4px;padding:8px 14px;background:rgba(9,13,22,0.45);
+  border-bottom:1px solid var(--border);overflow-x:auto;
+}
+.sub-tab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:6px 11px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;transition:.15s;
+}
+.sub-tab:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.direct .sub-tab.active{background:var(--amber-soft);color:var(--gold);border-color:rgba(245,158,11,0.45)}
+.craft .sub-tab.active{background:var(--cyan-soft);color:var(--cyan);border-color:rgba(56,189,248,0.45)}
+
+.panel-body{padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px}
+.tab-pane{display:none;flex-direction:column;gap:14px}
+.tab-pane.active{display:flex}
+
+/* Controls & Inputs */
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{
+  border:1px solid var(--border-hi);background:var(--panel2);color:#CBD5E1;
+  padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;transition:.15s;
+}
+.chip:hover{border-color:var(--amber);color:#fff}
+.craft .chip:hover{border-color:var(--cyan)}
+.chip.active{background:var(--amber-soft);border-color:var(--amber);color:var(--gold)}
+.craft .chip.active{background:var(--cyan-soft);border-color:var(--cyan);color:var(--cyan)}
+
+textarea, input[type="text"], select{
+  width:100%;background:#0B1220;border:1px solid var(--border-hi);border-radius:10px;
+  padding:10px 12px;color:var(--text);font-size:13.5px;line-height:1.6;outline:none;transition:.15s;
+}
+textarea:focus, input[type="text"]:focus, select:focus{border-color:var(--amber);box-shadow:0 0 0 2px rgba(245,158,11,0.18)}
+.craft textarea:focus, .craft input[type="text"]:focus, .craft select:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,189,248,0.18)}
+textarea{resize:vertical;min-height:112px}
+
+.action-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.btn{
+  border:none;border-radius:9px;padding:8px 14px;font-size:12.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:6px;transition:.15s;
+}
+.btn-amber{background:linear-gradient(135deg,#F59E0B,#D97706);color:#090D16}
+.btn-amber:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-cyan{background:linear-gradient(135deg,#38BDF8,#0284C7);color:#090D16}
+.btn-cyan:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-emerald{background:linear-gradient(135deg,#10B981,#059669);color:#052E16}
+.btn-ghost{background:var(--panel2);border:1px solid var(--border-hi);color:#E2E8F0}
+.btn-ghost:hover{border-color:#94A3B8;color:#fff}
+
+.slider-box{
+  display:flex;align-items:center;gap:10px;background:var(--bg2);
+  border:1px solid var(--border);border-radius:10px;padding:8px 12px;flex-wrap:wrap;
+}
+.slider-box input[type="range"]{accent-color:var(--amber);flex:1;min-width:120px}
+
+/* Telemetry Metrics */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.kpi{
+  background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:9px 10px;
+}
+.kpi-label{font-size:11px;color:var(--muted);font-weight:600}
+.kpi-val{font-size:17px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.c-good{color:#34D399}
+.c-warn{color:#FBBF24}
+.c-bad{color:#F87171}
+.c-cyan{color:#38BDF8}
+
+/* Bar Comparison */
+.bar-card{background:#0B1220;border:1px solid var(--border);border-radius:12px;padding:12px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-top:7px}
+.bar-lbl{width:84px;font-size:12px;font-weight:700;color:var(--muted);flex-shrink:0}
+.bar-track{flex:1;height:14px;background:#16223A;border-radius:999px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:999px;transition:width .3s ease}
+.bar-num{width:88px;text-align:right;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;flex-shrink:0}
+
+/* X-Ray & Output Boxes */
+.split-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{
+  background:#0B1220;border:1px solid var(--border);border-radius:12px;padding:12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.box-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:#CBD5E1}
+.xray-list{display:flex;flex-direction:column;gap:6px;max-height:250px;overflow-y:auto}
+.xray-sent{
+  padding:7px 9px;border-radius:8px;background:rgba(255,255,255,0.025);
+  border-left:3px solid var(--emerald);font-size:12.5px;line-height:1.5;
+}
+.xray-sent.over{border-left-color:var(--amber);background:rgba(245,158,11,0.06)}
+.xray-sent.bad{border-left-color:var(--red);background:rgba(248,113,113,0.07)}
+.xray-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:10.5px}
+.tag-mini{padding:1px 6px;border-radius:5px;font-weight:700}
+.t-fluff{background:var(--red-soft);color:#FCA5A5}
+.t-len{background:var(--amber-soft);color:#FDE68A}
+.t-num{background:var(--cyan-soft);color:#7DD3FC}
+.t-ok{background:var(--emerald-soft);color:#6EE7B7}
+
+.code-pre{
+  background:#070B13;border:1px solid var(--border);border-radius:10px;
+  padding:11px 12px;font-family:var(--mono);font-size:12px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word;color:#E2E8F0;max-height:260px;overflow-y:auto;
+}
+
+/* Cards & Tables */
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini-card{
+  background:#0B1220;border:1px solid var(--border);border-radius:12px;padding:12px;
+  display:flex;flex-direction:column;gap:7px;
+}
+.mini-card h4{font-size:13px;font-weight:800;color:#F8FAFC}
+.mini-card p{font-size:12px;color:var(--muted)}
+
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th,.tbl td{border:1px solid var(--border);padding:8px 9px;text-align:left;vertical-align:top}
+.tbl th{background:#0F172A;color:#CBD5E1;font-weight:800}
+.tbl tr:hover td{background:rgba(255,255,255,0.025)}
+
+/* 5-Stage Pipeline Stepper */
+.stage-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.stage-item{
+  background:#0B1220;border:1px solid var(--border);border-radius:10px;padding:8px;
+  display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:.15s;
+}
+.stage-item.done{border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.09)}
+.stage-num{font-size:10.5px;font-weight:900;color:var(--cyan)}
+.stage-item.done .stage-num{color:#34D399}
+.stage-name{font-size:11.5px;font-weight:800;color:#F1F5F9}
+.stage-desc{font-size:10.5px;color:var(--muted)}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:#CBD5E1;margin-bottom:4px}
+.field.full{grid-column:1 / -1}
+
+/* Ladder Cards */
+.ladder-list{display:flex;flex-direction:column;gap:8px}
+.ladder-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:#0B1220;border:1px solid var(--border);border-radius:12px;padding:11px 13px;
+}
+.ladder-card.rec{border-color:var(--cyan);background:rgba(56,189,248,0.09)}
+.ladder-step{font-size:13px;font-weight:800}
+.ladder-tool{font-size:11.5px;color:var(--cyan);font-family:var(--mono)}
+
+/* Gate Badge */
+.gate-pill{font-size:12px;font-weight:900;padding:4px 10px;border-radius:999px}
+.gate-full{background:rgba(16,185,129,0.2);color:#34D399;border:1px solid #10B981}
+.gate-lite{background:rgba(245,158,11,0.2);color:#FCD34D;border:1px solid #F59E0B}
+.gate-drop{background:rgba(248,113,113,0.2);color:#FCA5A5;border:1px solid #F87171}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:20px;right:20px;z-index:9999;
+  background:#0F172A;border:1px solid var(--emerald);color:#ECFDF5;
+  padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:700;
+  box-shadow:0 8px 26px rgba(0,0,0,0.45);opacity:0;transform:translateY(10px);
+  pointer-events:none;transition:.2s;
+}
+#toast.show{opacity:1;transform:translateY(0)}
+
+@media (max-width:1180px){
+  .workspace{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(3,1fr)}
+  .stage-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:720px){
+  .hud-bar{height:auto;padding:10px 12px;flex-wrap:wrap}
+  .split-2,.card-grid,.form-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .pill-tag{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="hud-bar">
+  <div class="brand">
+    <div class="brand-badge">STE</div>
+    <div>
+      <div class="brand-title">ASD-STE100 스튜디오 v2.0</div>
+      <div class="brand-sub">카파시 비행기 정비 매뉴얼 문체(33자→21자) · TigerOS 5단계 신기술 복제·응용 공장</div>
+    </div>
+  </div>
+  <nav class="mode-tabs" aria-label="스튜디오 뷰 전환">
+    <button class="mode-btn active-dual" id="btn-view-dual" onclick="setView('dual')">⚡ 듀얼 뷰 (좌/우)</button>
+    <button class="mode-btn" id="btn-view-direct" onclick="setView('direct')">✈️ Direct 복제실</button>
+    <button class="mode-btn" id="btn-view-craft" onclick="setView('craft')">🛠️ Craft 응용공장</button>
+  </nav>
+  <div class="hud-right">
+    <span class="pill-tag">$0 Clean-Room · CDN 0건</span>
+  </div>
+</header>
+
+<main class="workspace" id="workspace">
+
+  <!-- ==================== LEFT: DIRECT PANEL (복제실) ==================== -->
+  <section class="studio-panel direct" id="panel-direct">
+    <div class="panel-head">
+      <div class="panel-head-left">
+        <span class="panel-badge badge-amber">DIRECT · 2단계 완전 복제</span>
+        <h2 class="panel-title">카파시 ASD-STE100 (80% 규칙) 실시간 검사·정제기</h2>
+      </div>
+      <button class="fs-btn" onclick="toggleFullscreen('panel-direct', this)">⛶ 전체화면</button>
+    </div>
+
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchSubTab('direct','d-analyzer',this)">⚡ 실시간 감사 &amp; 정제</button>
+      <button class="sub-tab" onclick="switchSubTab('direct','d-prompts',this)">📝 4종 요청문 + CLAUDE.md</button>
+      <button class="sub-tab" onclick="switchSubTab('direct','d-cases',this)">🎯 전후 5선 &amp; 10대 적용처</button>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- D1: Live Analyzer & Rewriter -->
+      <div class="tab-pane active" id="d-analyzer">
+        <div class="chip-row">
+          <span style="font-size:11.5px;color:var(--muted);font-weight:700">실전 샘플:</span>
+          <button class="chip active" onclick="loadSample(0, this)">① 클로드 보고서 초안</button>
+          <button class="chip" onclick="loadSample(1, this)">② 프로젝트 지연 메일</button>
+          <button class="chip" onclick="loadSample(2, this)">③ 회의록 장문 요약</button>
+          <button class="chip" onclick="loadSample(3, this)">④ 유튜브 신기술 과장 홍보</button>
+          <button class="chip" onclick="loadSample(4, this)">⑤ 장비 점검 절차</button>
+        </div>
+
+        <textarea id="direct-input" placeholder="클로드·GPT가 써 준 초안이나 보고서·메일을 붙여 넣으세요. 실시간으로 ASD-STE100 기준(문장 길이·군더더기·피동·숫자 보존율)을 측정하고 80% 규칙으로 정제합니다."></textarea>
+
+        <div class="slider-box">
+          <span style="font-size:12px;font-weight:800;color:var(--gold)">STE100 적용 강도:</span>
+          <input type="range" id="intensity-slider" min="60" max="100" step="10" value="80" oninput="onIntensityChange(this.value)">
+          <span id="intensity-label" style="font-size:12px;font-weight:800;color:#fff;min-width:130px">80% (카파시 권장)</span>
+          <div style="display:flex;gap:6px;margin-left:auto">
+            <button class="btn btn-amber" onclick="runDirectTransform()">⚡ 80% 규칙 정제</button>
+            <button class="btn btn-ghost" onclick="clearDirect()">초기화</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">평균 문장 길이</div>
+            <div class="kpi-val" id="kpi-len">0→0자</div>
+            <div class="kpi-sub" id="kpi-len-pct">단축률 0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">STE100 점수</div>
+            <div class="kpi-val" id="kpi-score">0→0</div>
+            <div class="kpi-sub" id="kpi-grade">등급 -</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">꾸밈말·모호어</div>
+            <div class="kpi-val c-warn" id="kpi-fluff">0→0건</div>
+            <div class="kpi-sub">자동 제거</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">피동·완곡어</div>
+            <div class="kpi-val c-warn" id="kpi-passive">0→0건</div>
+            <div class="kpi-sub">능동 전환</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">숫자·조건 보존</div>
+            <div class="kpi-val c-good" id="kpi-num">100%</div>
+            <div class="kpi-sub" id="kpi-num-cnt">0개 보호됨</div>
+          </div>
+        </div>
+
+        <div class="bar-card">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800">
+            <span>문장당 평균 글자 수 비교 (카파시 벤치마크: 33자 → 21자)</span>
+            <span style="color:var(--emerald)">목표선 ≤ 25자</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">변환 전 (AI)</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-before" style="width:0%;background:linear-gradient(90deg,#EF4444,#F59E0B)"></div></div>
+            <span class="bar-num c-bad" id="bar-before-txt">0자</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">변환 후 (STE)</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-after" style="width:0%;background:linear-gradient(90deg,#10B981,#38BDF8)"></div></div>
+            <span class="bar-num c-good" id="bar-after-txt">0자</span>
+          </div>
+        </div>
+
+        <div class="split-2">
+          <div class="box">
+            <div class="box-head">
+              <span>🔍 원문 문장별 X-Ray 진단</span>
+              <span style="font-size:11px;color:var(--muted)" id="xray-count">0문장</span>
+            </div>
+            <div class="xray-list" id="xray-list"></div>
+          </div>
+          <div class="box">
+            <div class="box-head">
+              <span>✈️ ASD-STE100 정제 결과</span>
+              <div style="display:flex;gap:5px">
+                <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px" onclick="copyText(document.getElementById('direct-output').textContent, '정제 텍스트 복사 완료')">📋 복사</button>
+                <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px" onclick="exportDirectReport()">⬇ MD 저장</button>
+              </div>
+            </div>
+            <pre class="code-pre" id="direct-output" style="min-height:210px"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- D2: 4 Korean Prompts + CLAUDE.md -->
+      <div class="tab-pane" id="d-prompts">
+        <div class="field">
+          <label for="prompt-topic">적용할 업무 주제 (입력 시 아래 5종 요청문에 즉시 반영)</label>
+          <input type="text" id="prompt-topic" value="2026년 2분기 AI 자동화 도입 성과 보고" oninput="renderPrompts()">
+        </div>
+        <div class="card-grid" id="prompt-cards"></div>
+        <div class="box">
+          <div class="box-head">
+            <span>⚙️ CLAUDE.md / SKILL.md 영구 주입 규칙 (1회 등록으로 반복 입력 제거)</span>
+            <button class="btn btn-amber" style="padding:5px 10px;font-size:11.5px" onclick="copyText(document.getElementById('claude-md-code').textContent, 'CLAUDE.md 규칙 복사 완료')">📋 영구 규칙 복사</button>
+          </div>
+          <pre class="code-pre" id="claude-md-code"></pre>
+        </div>
+      </div>
+
+      <!-- D3: 5 Before/After Cases & 10 Use Cases -->
+      <div class="tab-pane" id="d-cases">
+        <div class="box">
+          <div class="box-head">
+            <span>📊 실전 전후 비교 5선 (행 클릭 시 실시간 검사기로 즉시 불러오기)</span>
+          </div>
+          <table class="tbl" id="cases-table">
+            <thead>
+              <tr><th style="width:16%">분야</th><th style="width:38%">변환 전 (AI 기본 문체)</th><th style="width:36%">변환 후 (ASD-STE100 80%)</th><th style="width:10%">변화</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="box">
+          <div class="box-head"><span>🔟 바로 붙여 쓰기 좋은 10대 업무 적용처 (클릭 시 전용 1줄 프롬프트 복사)</span></div>
+          <div class="chip-row" id="ten-uses"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== RIGHT: CRAFT PANEL (응용공장) ==================== -->
+  <section class="studio-panel craft" id="panel-craft">
+    <div class="panel-head">
+      <div class="panel-head-left">
+        <span class="panel-badge badge-cyan">CRAFT · 3~5단계 독자 응용</span>
+        <h2 class="panel-title">TigerOS 신기술 5단계 표준 공장 &amp; 한국 실무 확장</h2>
+      </div>
+      <button class="fs-btn" onclick="toggleFullscreen('panel-craft', this)">⛶ 전체화면</button>
+    </div>
+
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchSubTab('craft','c-5stage',this)">🚀 신기술 5단계 표준 빌더</button>
+      <button class="sub-tab" onclick="switchSubTab('craft','c-korean',this)">🏛️ 한국 실무·공학 4대 변환실</button>
+      <button class="sub-tab" onclick="switchSubTab('craft','c-ladder',this)">🪜 카파시 4단계 설명 사다리</button>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- C1: 5-Stage New-Tech Standard Builder -->
+      <div class="tab-pane active" id="c-5stage">
+        <div class="stage-grid" id="stage-stepper">
+          <div class="stage-item done" onclick="toggleStage(this)"><span class="stage-num">STAGE 1</span><span class="stage-name">ASD-STE100 인지</span><span class="stage-desc">본질 해체 · 게이트</span></div>
+          <div class="stage-item done" onclick="toggleStage(this)"><span class="stage-num">STAGE 2</span><span class="stage-name">/zzsota 복제</span><span class="stage-desc">$0 오픈소스 재현</span></div>
+          <div class="stage-item done" onclick="toggleStage(this)"><span class="stage-num">STAGE 3</span><span class="stage-name">독자 응용 창조</span><span class="stage-desc">새 상황·IP 생성</span></div>
+          <div class="stage-item done" onclick="toggleStage(this)"><span class="stage-num">STAGE 4</span><span class="stage-name">/zzskills · /zzos</span><span class="stage-desc">SHA-256 영구 자산</span></div>
+          <div class="stage-item done" onclick="toggleStage(this)"><span class="stage-num">STAGE 5</span><span class="stage-name">5대 플랫폼 배포</span><span class="stage-desc">GH·AWS·V·HF·모두</span></div>
+        </div>
+
+        <div class="chip-row">
+          <span style="font-size:11.5px;color:var(--muted);font-weight:700">신기술 프리셋:</span>
+          <button class="chip active" onclick="loadTechPreset(0, this)">✈️ 카파시 ASD-STE100 (_g-ROA0W5DE)</button>
+          <button class="chip" onclick="loadTechPreset(1, this)">🎮 Google Labs Pillowfort</button>
+          <button class="chip" onclick="loadTechPreset(2, this)">🎨 Mixboard Sketchbook</button>
+          <button class="chip" onclick="loadTechPreset(3, this)">➕ 신규 영상 직접 입력</button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>신기술 / 영상 제목</label>
+            <input type="text" id="nt-title" oninput="updateDissect()">
+          </div>
+          <div class="field">
+            <label>유튜브 / 원본 URL</label>
+            <input type="text" id="nt-url" oninput="updateDissect()">
+          </div>
+          <div class="field">
+            <label>① 문제 (Problem — 무엇이 실패/지연되는가)</label>
+            <textarea id="nt-problem" style="min-height:66px" oninput="updateDissect()"></textarea>
+          </div>
+          <div class="field">
+            <label>② 핵심 메커니즘 (Mechanism — 해결 구조)</label>
+            <textarea id="nt-mech" style="min-height:66px" oninput="updateDissect()"></textarea>
+          </div>
+          <div class="field">
+            <label>③ 정량 효과 (Metric — 전/후 숫자)</label>
+            <textarea id="nt-metric" style="min-height:60px" oninput="updateDissect()"></textarea>
+          </div>
+          <div class="field">
+            <label>④ 제약 조건 (Constraint — 한계·비용)</label>
+            <textarea id="nt-const" style="min-height:60px" oninput="updateDissect()"></textarea>
+          </div>
+          <div class="field full">
+            <label>⑤ Clean-Room $0 대체 설계 (/zzsota + /zzopensource)</label>
+            <input type="text" id="nt-oss" oninput="updateDissect()">
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span>📋 자동 생성 TigerOS 5단계 표준 청사진</span>
+              <span class="gate-pill gate-full" id="nt-gate-badge">FULL + /zzos 승격 권장</span>
+              <span style="font-size:11.5px;color:var(--muted)" id="nt-score-txt">STE100 0점</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn btn-cyan" style="padding:5px 10px;font-size:11.5px" onclick="copyText(document.getElementById('nt-preview').textContent, '5단계 표준 SOW 복사 완료')">📋 SOW 복사</button>
+              <button class="btn btn-ghost" style="padding:5px 10px;font-size:11.5px" onclick="downloadFile('TigerOS_5단계_신기술해체_SOW.md', document.getElementById('nt-preview').textContent)">⬇ .md 저장</button>
+            </div>
+          </div>
+          <pre class="code-pre" id="nt-preview" style="max-height:220px"></pre>
+        </div>
+      </div>
+
+      <!-- C2: Korean Domain Specialist Studio -->
+      <div class="tab-pane" id="c-korean">
+        <div class="chip-row">
+          <span style="font-size:11.5px;color:var(--muted);font-weight:700">한국 특화 도메인:</span>
+          <button class="chip active" onclick="selectDomain(0, this)">🏛️ 정부·공공 제안서</button>
+          <button class="chip" onclick="selectDomain(1, this)">🔧 KS/ISO 공학 정비 매뉴얼</button>
+          <button class="chip" onclick="selectDomain(2, this)">🐯 TigerOS SOW·DoD 성적서</button>
+          <button class="chip" onclick="selectDomain(3, this)">🎓 수강생 1분 실습 교안</button>
+        </div>
+        <div class="mini-card" id="domain-rule-card"></div>
+        <div class="action-row">
+          <button class="btn btn-cyan" onclick="runDomainTransform(false)">⚡ 도메인 샘플로 실증 변환</button>
+          <button class="btn btn-emerald" onclick="runDomainTransform(true)">⇄ 좌측 Direct 원문 가져와 도메인 변환</button>
+        </div>
+        <div class="box">
+          <div class="box-head">
+            <span id="domain-out-title">도메인 특화 정제 결과</span>
+            <button class="btn btn-ghost" style="padding:4px 9px;font-size:11px" onclick="copyText(document.getElementById('domain-output').textContent, '도메인 정제문 복사 완료')">📋 복사</button>
+          </div>
+          <pre class="code-pre" id="domain-output" style="min-height:220px"></pre>
+        </div>
+      </div>
+
+      <!-- C3: Karpathy 4-Step Explanation Ladder -->
+      <div class="tab-pane" id="c-ladder">
+        <div class="form-grid">
+          <div class="field">
+            <label>설명할 기술·개념 주제</label>
+            <input type="text" id="lad-topic" value="트랜스포머 어텐션 메커니즘과 ASD-STE100 적용" oninput="renderLadder()">
+          </div>
+          <div class="field">
+            <label>개념 복잡도</label>
+            <select id="lad-complex" onchange="renderLadder()">
+              <option value="low">낮음 (단순 절차·공지)</option>
+              <option value="medium">중간 (프로세스·아키텍처)</option>
+              <option value="high" selected>높음 (수치 시뮬레이션·실습 필요)</option>
+              <option value="extreme">초고난도 (대중 교육·유튜브 쇼츠 병행)</option>
+            </select>
+          </div>
+        </div>
+        <div class="ladder-list" id="ladder-list"></div>
+        <div class="box">
+          <div class="box-head">
+            <span>📐 L2 자동 생성 Mermaid 구조도 + TigerOS 실행 명령</span>
+            <button class="btn btn-cyan" style="padding:4px 9px;font-size:11px" onclick="copyText(document.getElementById('ladder-mermaid').textContent, 'Mermaid & 실행 명령 복사 완료')">📋 복사</button>
+          </div>
+          <pre class="code-pre" id="ladder-mermaid"></pre>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<div id="toast">복사 완료</div>
+
+<script>
+// ==================== CORE ENGINE (JS Clean-Room Mirror of zzasd_ste100_engine.py) ====================
+const KO_FLUFF = [
+  /매우\s*/g, /정말\s*/g, /굉장히\s*/g, /엄청나게\s*/g, /대단히\s*/g,
+  /혁신적(?:인|으로|이고)\s*/g, /획기적(?:인|으로|이고)\s*/g, /압도적(?:인|으로|이고)\s*/g,
+  /성공적(?:인|으로)\s*/g, /탁월한\s*/g, /뛰어난\s*/g, /놀라운\s*/g, /다양한\s*/g, /여러\s*가지\s*/g,
+  /전반적(?:인|으로)\s*/g, /기본적(?:인|으로)\s*/g, /사실상\s*/g,
+  /어느\s*정도\s*/g, /다소\s*/g, /상당히\s*/g, /충분히\s*/g, /크게\s*/g,
+  /효과적(?:인|으로)\s*/g, /효율적(?:인|으로)\s*/g, /체계적(?:인|으로)\s*/g,
+  /최대한\s*/g, /가급적\s*/g, /원활하(?:게|도록)\s*/g, /적극적(?:인|으로)\s*/g,
+  /불가피하게\s*/g, /활발하게\s*/g, /안전하게\s*/g, /정확하게\s*/g,
+  /바쁘시겠지만\s*/g, /실례지만\s*/g, /죄송하지만\s*/g, /참고로\s*/g,
+  /무엇보다도?\s*/g, /결과적으로\s*/g, /결론적으로\s*말씀드리면,?\s*/g,
+  /쉽게\s*말해(?:서)?,?\s*/g, /한마디로\s*/g
+];
+const KO_PASSIVE = ["되어지","이루어지","판단되","사료되","예상되","보입니다","할 수 있습니다","것이 좋습니다","라고 할 수","진행되","수행되"];
+const KO_GREET = [
+  /^안녕하세요[^.!?\n]*[.!?\n]\s*/gm,
+  /^반갑습니다[^.!?\n]*[.!?\n]\s*/gm,
+  /^요청하신[^.!?\n]*정리해\s*드리겠습니다[.!?\n]\s*/gm,
+  /^아래(?:와\s*같이|에)\s*안내해\s*드리겠습니다[.!?\n]\s*/gm,
+  /^좋은\s*질문입니다[.!?\n]\s*/gm
+];
+const KO_ENDINGS = [
+  [/주시는\s*것이\s*좋습니다\.?$/, "달라."],
+  [/되어지고\s*있으며\.?$/, "됐다."],
+  [/되었으며\.?$/, "됐다."],
+  [/하였으며\.?$/, "했다."],
+  [/이며\.?$/, "이다."],
+  [/감소한\s*것으로\s*판단됩니다\.?$/, "감소했다."],
+  [/하는\s*것이\s*좋습니다\.?$/, "한다."],
+  [/하시는\s*것이\s*좋습니다\.?$/, "한다."],
+  [/하는\s*것이\s*바람직합니다\.?$/, "한다."],
+  [/할\s*수\s*있을\s*것으로\s*보입니다\.?$/, "할 수 있다."],
+  [/할\s*수\s*있을\s*것으로\s*예상됩니다\.?$/, "할 수 있다."],
+  [/이라고\s*할\s*수\s*있습니다\.?$/, "이다."],
+  [/라고\s*할\s*수\s*있습니다\.?$/, "이다."],
+  [/것으로\s*판단됩니다\.?$/, "것이다."],
+  [/것으로\s*사료됩니다\.?$/, "것이다."],
+  [/되어집니다\.?$/, "된다."],
+  [/되어지고\s*있습니다\.?$/, "되고 있다."],
+  [/이루어지고\s*있습니다\.?$/, "진행한다."],
+  [/진행되고\s*있습니다\.?$/, "진행 중이다."],
+  [/제공해\s*드리고\s*있습니다\.?$/, "제공한다."],
+  [/지원하고\s*있습니다\.?$/, "지원한다."],
+  [/가능합니다\.?$/, "가능하다."],
+  [/필요합니다\.?$/, "필요하다."],
+  [/있습니다\.?$/, "있다."],
+  [/없습니다\.?$/, "없다."],
+  [/됩니다\.?$/, "된다."],
+  [/합니다\.?$/, "한다."],
+  [/입니다\.?$/, "이다."]
+];
+const SPLIT_CONJ = [
+  /,\s*그리고\s+/, /,\s*또한\s+/, /,\s*하지만\s+/, /,\s*그러나\s+/,
+  /\s+그리고\s+/, /\s+또한\s+/, /\s+하지만\s+/, /\s+그러나\s+/,
+  /되어지고\s*있으며,\s*/, /있으며,\s*/, /이며,\s*/, /하고,\s*/, /는데,\s*/, /지만,\s*/, /하므로\s+/, /이므로\s+/, /때문에\s+/
+];
+const NUM_COND_RE = /(?:\d+(?:[.,]\d+)?(?:\s*(?:%|퍼센트|원|만원|억원|명|개|건|초|분|시간|일|주|월|년|자|단어|어절|배|px|KB|MB|GB|TB|Hz|mm|cm|m|kg|V|A|W|ms|fps))?)|(?:이상|이하|초과|미만|이내|까지|제외|필수|금지|단,|경우|조건|만약)/g;
+
+function splitSentences(text){
+  const clean = (text||"").replace(/\r\n?/g,"\n").trim();
+  if(!clean) return [];
+  const out = [];
+  for(const raw of clean.split("\n")){
+    let line = raw.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+|#+\s+)/,"").trim();
+    if(!line) continue;
+    const parts = line.split(/(?<=[.!?])\s+(?=\S)/);
+    for(const p of parts){ if(p.trim()) out.push(p.trim()); }
+  }
+  return out;
+}
+
+function auditText(text, limit=25){
+  const sents = splitSentences(text);
+  if(!sents.length) return {count:0,avgChars:0,over:0,fluff:0,passive:0,nums:[],score:100,grade:"S",rows:[]};
+  let totalChars=0, over=0, fluff=0, passive=0;
+  const allNums=[], rows=[];
+  sents.forEach((s,i)=>{
+    const len = s.replace(/\s+/g," ").trim().length;
+    totalChars += len;
+    const isOver = len > limit;
+    if(isOver) over++;
+    const fHits = [];
+    for(const re of KO_FLUFF){
+      const ms = s.match(re);
+      if(ms) ms.forEach(m=>{ const t=m.trim(); if(t) fHits.push(t); });
+    }
+    fluff += fHits.length;
+    const pHits = KO_PASSIVE.filter(k=>s.includes(k));
+    passive += pHits.length;
+    const nHits = s.match(NUM_COND_RE) || [];
+    allNums.push(...nHits);
+    rows.push({idx:i+1,text:s,len,isOver,fHits,pHits,nHits});
+  });
+  const n = sents.length;
+  const avg = Math.round((totalChars/n)*10)/10;
+  let score = 100;
+  if(avg > 21) score -= Math.min(35, (avg - 21) * 1.4);
+  score -= Math.min(25, (over/n)*25);
+  score -= Math.min(25, fluff*4.5);
+  score -= Math.min(15, passive*4.0);
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const grade = score>=90?"S":score>=80?"A":score>=65?"B":score>=50?"C":"D";
+  return {count:n,avgChars:avg,over,fluff,passive,nums:allNums,score,grade,rows};
+}
+
+function splitLongKo(sent, limit){
+  if(sent.length <= limit) return [sent];
+  for(const conj of SPLIT_CONJ){
+    const m = sent.match(conj);
+    if(m){
+      const leftRaw = sent.slice(0, m.index).trim().replace(/,$/,"");
+      const rightRaw = sent.slice(m.index + m[0].length).trim();
+      if(leftRaw.length >= 8 && rightRaw.length >= 8){
+        let left = leftRaw;
+        if(!/[.!?]$/.test(left)){
+          left += /(?:다|요|함|됨)$/.test(left) ? "." : (/(?:하|진행|검토|적용|제공|지원|생성|처리)$/.test(left) ? "한다." : ".");
+        }
+        return [...splitLongKo(left, limit), ...splitLongKo(rightRaw, limit)];
+      }
+    }
+  }
+  return [sent];
+}
+
+function rewriteText(text, intensity=80){
+  const before = auditText(text);
+  let w = (text||"").trim();
+  for(const g of KO_GREET) w = w.replace(g,"");
+  const sents = splitSentences(w);
+  const limit = intensity>=95 ? 20 : (intensity>=75 ? 25 : 30);
+  const out = [];
+  for(const s of sents){
+    let cur = s;
+    if(intensity>=60){
+      for(const re of KO_FLUFF) cur = cur.replace(re,"");
+    }
+    cur = cur.replace(/\s{2,}/g," ").replace(/\s+([,.!?])/g,"$1").trim();
+    const pieces = intensity>=70 ? splitLongKo(cur, limit) : [cur];
+    for(let p of pieces){
+      p = p.trim();
+      if(!p) continue;
+      if(intensity>=75){
+        for(const [re,rep] of KO_ENDINGS){
+          if(re.test(p)){ p = p.replace(re, rep); break; }
+        }
+      }
+      if(!/[.!?]$/.test(p)) p += ".";
+      out.push(p);
+    }
+  }
+  const result = out.join("\n");
+  const after = auditText(result);
+  const origNums = (text.match(/\d+(?:[.,]\d+)?/g) || []);
+  const afterNums = [...(result.match(/\d+(?:[.,]\d+)?/g) || [])];
+  let preserved = 0;
+  for(const num of origNums){
+    const idx = afterNums.indexOf(num);
+    if(idx !== -1){ preserved++; afterNums.splice(idx,1); }
+  }
+  const numPct = origNums.length ? Math.round((preserved/origNums.length)*1000)/10 : 100;
+  const redPct = before.avgChars>0 ? Math.round(((before.avgChars - after.avgChars)/before.avgChars)*1000)/10 : 0;
+  return {before, after, result, numPct, origNumCount:origNums.length, redPct};
+}
+
+// ==================== DATA PRESETS ====================
+const SAMPLES = [
+  {
+    name: "클로드 보고서 초안",
+    text: "안녕하세요, 요청하신 AI 도입 성과 보고서를 아래와 같이 정리해 드리겠습니다. 이번 분기에는 매우 혁신적이고 다양한 AI 자동화 도구가 전반적으로 현업 부서에 성공적으로 도입되어지고 있습니다. 특히 문서 작성 시간이 기존 120분에서 45분으로 상당히 크게 단축되었으며, 그리고 오류율 역시 8.5%에서 1.2%로 효과적으로 감소한 것으로 판단됩니다. 따라서 하반기에는 전사 150명 이상을 대상으로 체계적인 교육을 진행하는 것이 좋습니다."
+  },
+  {
+    name: "프로젝트 지연 메일",
+    text: "안녕하세요 팀장님, 현재 진행되고 있는 3단계 배포 일정과 관련하여 안내해 드리겠습니다. 외부 결제 API 서버에 다소 예상치 못한 지연 현상이 발생하고 있으며, 이로 인해 테스트 완료 시점이 당초 12월 26일 18시에서 12월 28일 14시로 불가피하게 조정될 수 있을 것으로 보입니다. 하지만 핵심 기능 12개 중 10개는 이미 검증이 완료되어지고 있으므로, 금요일 15시까지 최종 승인을 검토해 주시는 것이 좋습니다."
+  },
+  {
+    name: "회의록 장문 요약",
+    text: "오늘 오전 10시에 진행된 주간 기획 회의에서는 정말 다양한 의견이 활발하게 논의되어졌습니다. 우선 신규 웹앱의 무료 공개 버전을 1월 10일까지 배포하기로 결정하였으며, 또한 서버 비용은 월 0원 이하로 유지하는 것이 바람직합니다. 그리고 썸네일 해상도는 반드시 1280x720 PNG로 통일해야 하며, 담당자는 김대리가 1월 5일 17시까지 초안을 공유하는 것으로 판단됩니다."
+  },
+  {
+    name: "유튜브 신기술 과장 홍보",
+    text: "여러분 정말 놀라운 혁신적인 AI 기술이 드디어 공개되어졌습니다! 이 압도적인 도구를 사용하면 누구나 아주 쉽고 효율적으로 복잡한 코딩을 3분 만에 끝낼 수 있다고 할 수 있습니다. 기본적으로 기존 유료 툴 대비 비용을 90% 이상 절감할 수 있으며, 하지만 GPU 메모리 16GB 이상 환경에서만 정상 작동하므로 로컬 설치 전 사양을 충분히 확인하는 것이 좋습니다."
+  },
+  {
+    name: "장비 점검 절차",
+    text: "장비를 가동하기 전에는 반드시 전원 케이블이 220V 접지 콘센트에 안전하게 연결되어지고 있는지 확인하는 것이 좋습니다. 만약 내부 온도가 65도 이상으로 상승하는 경우에는 즉시 비상 정지 버튼을 누르고, 그리고 최소 15분 이상 충분히 냉각을 진행한 뒤 재가동하는 것이 바람직합니다."
+  }
+];
+
+const CASES_5 = [
+  {cat:"보고서", before:"매우 다양한 지표가 개선되어지고 있으며, 매출이 18% 증가한 것으로 판단됩니다.", after:"핵심 지표가 개선됐다. 매출이 18% 증가했다.", delta:"39→21자"},
+  {cat:"이메일", before:"바쁘시겠지만 금요일 오후 3시까지 시안을 확인해 주시는 것이 좋습니다.", after:"금요일 15시까지 시안을 승인해 달라.", delta:"37→20자"},
+  {cat:"회의록", before:"이번 프로젝트의 서버 예산은 월 0원 이하로 유지하기로 결정되어졌습니다.", after:"서버 예산은 월 0원 이하로 고정한다.", delta:"38→20자"},
+  {cat:"장애공지", before:"현재 접속량이 급증하여 로그인 응답이 다소 지연되고 있는 것으로 보입니다.", after:"접속량 급증으로 로그인이 지연된다.", delta:"39→19자"},
+  {cat:"매뉴얼", before:"배터리 잔량이 20% 이하인 경우에는 즉시 충전을 진행하는 것이 바람직합니다.", after:"배터리 잔량이 20% 이하이면 즉시 충전한다.", delta:"41→23자"}
+];
+
+const TEN_USES = [
+  ["① 보고서 초안","결론을 첫 줄에 쓰고 25자 이내 단문으로 보고서를 작성하라. 숫자는 100% 보존하라."],
+  ["② 임원·고객 메일","인사말을 줄이고 용건·기한·요청 행동을 첫 2문장에 써라. ASD-STE100 80% 적용."],
+  ["③ 회의록 액션아이템","잡담을 빼고 결정·쟁점·담당자·기한만 20자 이내 단문 표로 정리하라."],
+  ["④ 장애·에러 보고서","원인·영향 범위·복구 시각·재발 방지책을 수치 보존·능동태로 작성하라."],
+  ["⑤ API·기술 명세서","파라미터·제한값·예외 코드를 1문장 1규칙으로 작성하라. 수식어를 제거하라."],
+  ["⑥ SOW·과업지시서","범위·산출물·정량 완료 기준(DoD)을 모호어 0%로 작성하라."],
+  ["⑦ 유튜브 신기술 요약","홍보 수식어를 빼고 문제·메커니즘·정량지표·제약·$0 오픈소스 5항목으로 요약하라."],
+  ["⑧ 강의·실습 교안","1단계 1행동 원칙으로 수강생 실습 절차를 20자 이내 명령문으로 써라."],
+  ["⑨ 고객 공지·FAQ","변경 일시·대상·조치 방법을 첫 3줄에 수치 보존하여 작성하라."],
+  ["⑩ 코드 리뷰 코멘트","문제 파일·라인·원인·수정 코드를 완곡어 없이 3문장 이내로 작성하라."]
+];
+
+const TECH_PRESETS = [
+  {
+    title: "안드레 카파시 ASD-STE100 항공정비 매뉴얼 문체 (빌더 조쉬)",
+    url: "https://www.youtube.com/shorts/_g-ROA0W5DE",
+    problem: "LLM 기본 글은 문장이 길다. 꾸밈말과 완곡어법이 핵심을 가린다. 검수 시간이 늘어난다.",
+    mech: "항공 정비 표준 ASD-STE100을 80% 강도로 프롬프트와 CLAUDE.md에 적용한다. 1문장 1개념, 능동태, 숫자·조건 100% 보존을 강제한다.",
+    metric: "Claude Code 동일 질문 테스트에서 문장당 평균 글자 수가 33자에서 21자로 36.4% 줄었다.",
+    constraint: "100% 엄격 적용 시 문체가 딱딱해진다. 영어 원규격이므로 한국어 조사·어미 현지화가 필요하다.",
+    oss: "Python 3 stdlib 정량 감사·변환 엔진 + Pure HTML5/CSS3/JS Dual-Display 스튜디오 ($0 · MIT · CDN 0건)"
+  },
+  {
+    title: "Google Labs Pillowfort — 1줄 프롬프트 3D 게임 창작 캔버스",
+    url: "https://labs.google/",
+    problem: "3D 게임 제작은 에셋·물리·UI 구현에 수주가 걸린다. 한국에서는 Pillowfort 접속이 제한된다.",
+    mech: "단일 프롬프트에서 게임 루프·물리·오브젝트·HUD를 자동 생성해 즉시 플레이 가능한 캔버스로 출력한다.",
+    metric: "10대 한국형 실사 미니게임을 외부 유료 API 0원으로 1클릭 실행 및 60fps 렌더링 재현.",
+    constraint: "브라우저 WebGL 성능 한계가 있다. 대용량 3D 에셋은 프로시저럴 생성으로 경량화해야 한다.",
+    oss: "Three.js (MIT) + Web Audio API + Canvas 2D + Vanilla HTML5 단일 번들 ($0 · Clean-Room)"
+  },
+  {
+    title: "Google Labs Mixboard Sketchbook — 미술·공학 듀얼 창작",
+    url: "https://labs.google/",
+    problem: "초기 스케치에서 3D 6면 시트·채색·공학 도면(A3/BOM/STL)으로 넘어가는 과정이 단절돼 있다.",
+    mech: "좌측 순수 미술(T2I/I2I/V2I·7종 화구 색칠)과 우측 정밀 공학(X-Ray·KS A 0005 A3·DFMA·STL)을 2대 트랙으로 분리 직결한다.",
+    metric: "외피 8종 + 전장 21종 총 29 UID 0px 오차 추적 및 50Hz 피지컬 AI 시뮬레이션 구현.",
+    constraint: "단일 HTML 파일 용량 관리와 모바일 터치 응답성 최적화가 필요하다.",
+    oss: "ONNX Runtime Web + Sobel Edge + Three.js + SVG/DXF/STL Exporter ($0 · MIT)"
+  },
+  { title:"", url:"", problem:"", mech:"", metric:"", constraint:"", oss:"" }
+];
+
+const DOMAINS = [
+  {
+    name: "🏛️ 정부·공공 제안서 / 사업계획서",
+    rules: "① '추진하고자 함 / ~할 예정임' 대신 '구축한다 / 달성한다' 능동 종결 ② 예산(원)·기간(개월)·목표치(%) 100% 원형 보존 ③ 개조식 1줄 25자 이내",
+    sample: "본 사업에서는 매우 혁신적이고 체계적인 AI 행정 지원 플랫폼을 성공적으로 구축하고자 하며, 이를 통해 공무원 300명 이상의 반복 민원 처리 시간을 기존 40분에서 12분으로 상당히 크게 단축할 수 있을 것으로 사료됩니다. 또한 총 사업비 2억 5천만 원 이내에서 2026년 11월 30일까지 100% 오픈소스 기반으로 완료하는 것이 바람직합니다."
+  },
+  {
+    name: "🔧 KS/ISO 공학·장비 정비 매뉴얼",
+    rules: "① 절차 1단계 = 1동작 명령형 ② 전압(V)·토크(Nm)·온도(°C)·허용오차(±mm) 100% 불변 보호 ③ 경고(WARNING) 조건 선행 배치",
+    sample: "정비 작업을 시작하기 전에는 반드시 주전원 스위치를 OFF 위치로 전환하고, 그리고 24V 배터리 커넥터를 안전하게 분리하는 것이 좋습니다. 만약 서보 모터 온도가 70도 이상으로 올라가게 되어지면 즉시 동작을 중지하고 10분 이상 냉각을 진행한 뒤 볼트를 2.5Nm 토크로 체결하는 것이 바람직합니다."
+  },
+  {
+    name: "🐯 TigerOS SOW & DoD 완료성적서",
+    rules: "① '열심히 구현함' 같은 주관 서술 0% ② 파일 경로·바이트 크기·HTTP 200·콘솔에러 0건 실측 증거만 기재 ③ C01~CN 1:1 판정",
+    sample: "이번 과업에서는 정말 완성도 높은 웹 스튜디오를 매우 효율적으로 제작하였으며, 전반적으로 오류 없이 잘 작동하는 것으로 판단됩니다. 특히 Playwright 테스트 결과 콘솔 에러는 0건이었고, 그리고 AWS와 Vercel 등 4개 플랫폼 모두 HTTP 200 응답을 정상적으로 반환하고 있습니다."
+  },
+  {
+    name: "🎓 비전공자 1분 실습 교안",
+    rules: "① 전문 영문 약어 옆 괄호 한글 설명 1회 고정 ② 한 문장 20자 이내 짧은 행동 지시 ③ 클릭 버튼명·단축키 원형 보존",
+    sample: "먼저 여러분의 컴퓨터에서 크롬 브라우저를 실행한 다음, 상단 주소창에 제공된 실습 URL을 정확하게 입력하고 엔터 키를 눌러 주시는 것이 좋습니다. 화면이 열리게 되어지면 좌측에 있는 노란색 변환 버튼을 1회 클릭하여 문장 길이가 33자에서 21자로 줄어드는 결과를 직접 확인해 보실 수 있습니다."
+  }
+];
+
+let currentDomainIdx = 0;
+
+// ==================== UI CONTROLS ====================
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=>t.classList.remove("show"), 2000);
+}
+
+function copyText(txt, msg="클립보드에 복사했습니다"){
+  if(!txt) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>showToast(msg)).catch(()=>fallbackCopy(txt,msg));
+  } else {
+    fallbackCopy(txt,msg);
+  }
+}
+function fallbackCopy(txt, msg){
+  const ta = document.createElement("textarea");
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); showToast(msg); } catch(e){}
+  document.body.removeChild(ta);
+}
+
+function downloadFile(filename, content){
+  const blob = new Blob([content], {type:"text/markdown;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 500);
+  showToast(filename + " 저장 완료");
+}
+
+function setView(mode){
+  const ws = document.getElementById("workspace");
+  ws.classList.remove("view-direct","view-craft");
+  document.getElementById("btn-view-dual").className = "mode-btn";
+  document.getElementById("btn-view-direct").className = "mode-btn";
+  document.getElementById("btn-view-craft").className = "mode-btn";
+  if(mode === "direct"){
+    ws.classList.add("view-direct");
+    document.getElementById("btn-view-direct").classList.add("active-direct");
+    history.replaceState(null,"","#direct");
+  } else if(mode === "craft"){
+    ws.classList.add("view-craft");
+    document.getElementById("btn-view-craft").classList.add("active-craft");
+    history.replaceState(null,"","#craft");
+  } else {
+    document.getElementById("btn-view-dual").classList.add("active-dual");
+    history.replaceState(null,"","#dual");
+  }
+}
+
+function toggleFullscreen(panelId, btn){
+  const el = document.getElementById(panelId);
+  const isFs = el.classList.toggle("fullscreen");
+  btn.textContent = isFs ? "✕ 전체화면 닫기" : "⛶ 전체화면";
+}
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape"){
+    document.querySelectorAll(".studio-panel.fullscreen").forEach(el=>{
+      el.classList.remove("fullscreen");
+      const b = el.querySelector(".fs-btn");
+      if(b) b.textContent = "⛶ 전체화면";
+    });
+  }
+});
+
+function switchSubTab(panel, paneId, btn){
+  const root = document.getElementById("panel-" + panel);
+  root.querySelectorAll(".sub-tab").forEach(b=>b.classList.remove("active"));
+  root.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(paneId).classList.add("active");
+}
+
+// ==================== DIRECT LOGIC ====================
+function onIntensityChange(val){
+  const lbl = val==80 ? "80% (카파시 권장)" : (val>=90 ? val+"% (항공정비 엄격)" : val+"% (부드러운 정제)");
+  document.getElementById("intensity-label").textContent = lbl;
+  runDirectTransform();
+}
+
+function loadSample(idx, btn){
+  document.querySelectorAll("#d-analyzer .chip").forEach(c=>c.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+  document.getElementById("direct-input").value = SAMPLES[idx].text;
+  runDirectTransform();
+}
+
+function clearDirect(){
+  document.getElementById("direct-input").value = "";
+  runDirectTransform();
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function runDirectTransform(){
+  const raw = document.getElementById("direct-input").value;
+  const intensity = parseInt(document.getElementById("intensity-slider").value, 10) || 80;
+  const res = rewriteText(raw, intensity);
+  const b = res.before, a = res.after;
+
+  document.getElementById("kpi-len").textContent = `${b.avgChars}→${a.avgChars}자`;
+  document.getElementById("kpi-len").className = "kpi-val " + (a.avgChars<=25 ? "c-good" : "c-warn");
+  document.getElementById("kpi-len-pct").textContent = `단축률 ${res.redPct>=0?"-":"+"}${Math.abs(res.redPct)}%`;
+
+  document.getElementById("kpi-score").textContent = `${b.score}→${a.score}`;
+  document.getElementById("kpi-score").className = "kpi-val " + (a.score>=80 ? "c-good" : (a.score>=65?"c-warn":"c-bad"));
+  document.getElementById("kpi-grade").textContent = `등급 ${b.grade} → ${a.grade}`;
+
+  document.getElementById("kpi-fluff").textContent = `${b.fluff}→${a.fluff}건`;
+  document.getElementById("kpi-passive").textContent = `${b.passive}→${a.passive}건`;
+  document.getElementById("kpi-num").textContent = `${res.numPct}%`;
+  document.getElementById("kpi-num").className = "kpi-val " + (res.numPct===100 ? "c-good" : "c-bad");
+  document.getElementById("kpi-num-cnt").textContent = `숫자 ${res.origNumCount}개 보호`;
+
+  const maxLen = Math.max(45, b.avgChars, a.avgChars);
+  document.getElementById("bar-before").style.width = Math.min(100, (b.avgChars/maxLen)*100) + "%";
+  document.getElementById("bar-after").style.width = Math.min(100, (a.avgChars/maxLen)*100) + "%";
+  document.getElementById("bar-before-txt").textContent = b.avgChars + "자";
+  document.getElementById("bar-after-txt").textContent = a.avgChars + "자";
+
+  document.getElementById("xray-count").textContent = `${b.count}문장 진단`;
+  const xlist = document.getElementById("xray-list");
+  if(!b.rows.length){
+    xlist.innerHTML = '<div style="color:var(--muted);font-size:12px">텍스트를 입력하면 문장별 X-Ray 진단이 표시됩니다.</div>';
+  } else {
+    xlist.innerHTML = b.rows.map(r=>{
+      const cls = (r.fHits.length || r.pHits.length) ? "bad" : (r.isOver ? "over" : "");
+      let tags = `<span class="tag-mini ${r.isOver?'t-len':'t-ok'}">${r.len}자</span>`;
+      if(r.fHits.length) tags += `<span class="tag-mini t-fluff">꾸밈말: ${escapeHtml(r.fHits.join(", "))}</span>`;
+      if(r.pHits.length) tags += `<span class="tag-mini t-fluff">피동/완곡: ${escapeHtml(r.pHits.join(", "))}</span>`;
+      if(r.nHits.length) tags += `<span class="tag-mini t-num">보호 숫자/조건: ${escapeHtml(r.nHits.slice(0,5).join(", "))}</span>`;
+      return `<div class="xray-sent ${cls}"><div><strong>#${r.idx}</strong> ${escapeHtml(r.text)}</div><div class="xray-meta">${tags}</div></div>`;
+    }).join("");
+  }
+  document.getElementById("direct-output").textContent = res.result || "(변환 결과가 여기에 표시됩니다)";
+  window.__lastDirect = res;
+}
+
+function exportDirectReport(){
+  const r = window.__lastDirect;
+  if(!r) return;
+  const md = [
+    "# ASD-STE100 정량 감사 및 정제 리포트",
+    `- 평균 문장 길이: **${r.before.avgChars}자 → ${r.after.avgChars}자** (${r.redPct}% 단축)`,
+    `- STE100 준수 점수: **${r.before.score}(${r.before.grade}) → ${r.after.score}(${r.after.grade})**`,
+    `- 꾸밈말: ${r.before.fluff}건 → ${r.after.fluff}건 | 피동/완곡: ${r.before.passive}건 → ${r.after.passive}건`,
+    `- 숫자·조건 보존율: **${r.numPct}%** (${r.origNumCount}개)`,
+    "", "## 변환 전 원문", document.getElementById("direct-input").value,
+    "", "## ASD-STE100 정제 결과", r.result
+  ].join("\n");
+  downloadFile("ASD_STE100_정제리포트.md", md);
+}
+
+function renderPrompts(){
+  const topic = document.getElementById("prompt-topic").value.trim() || "주제 입력";
+  const items = [
+    {
+      t:"① 기본 요청문 (카파시 80% 규칙)",
+      body:`[작성 규칙 — ASD-STE100 80% 적용]\n1. 한 문장에 한 가지 생각만 쓴다.\n2. 문장은 25자 이내로 짧게 끊는다.\n3. 꾸밈말·감탄사·모호한 수식어를 뺀다.\n4. 행위 주체를 밝히고 능동태·현재형으로 쓴다.\n5. 숫자·기한·조건은 100% 원형 보존한다.\n6. 너무 딱딱해지지 않게 80% 강도만 적용한다.\n주제: ${topic}`
+    },
+    {
+      t:"② 보고서 전용 요청문",
+      body:`[보고서 규칙 — ASD-STE100 80%]\n- 인사말·서론을 빼고 결론을 첫 줄에 쓴다.\n- 모든 항목을 '핵심 사실 → 근거 수치 → 조치'로 정리한다.\n- 문장은 25자 이내, 피동('~되어집니다') 금지.\n- 예산·비율·일정 숫자는 100% 보존한다.\n보고서 주제: ${topic}`
+    },
+    {
+      t:"③ 실무 이메일 요청문",
+      body:`[이메일 규칙 — ASD-STE100 80%]\n- 첫 문장에 용건과 회신 기한을 적는다.\n- 배경은 최대 3줄, 각 문장 25자 이내로 쓴다.\n- 완곡어 대신 명확한 요청 행동을 적는다.\n- 날짜·시각·담당자·조건을 100% 유지한다.\n용건: ${topic}`
+    },
+    {
+      t:"④ 회의록·액션아이템 요청문",
+      body:`[회의록 규칙 — ASD-STE100 80%]\n- 잡담·중복 발언을 모두 삭제한다.\n- '결정 사항 / 미결 쟁점 / 실행 항목(담당·기한·완료조건)' 3개 표로만 정리한다.\n- 각 항목은 20자 이내 단문으로 쓴다.\n회의 주제: ${topic}`
+    }
+  ];
+  document.getElementById("prompt-cards").innerHTML = items.map((it,i)=>`
+    <div class="mini-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <h4>${it.t}</h4>
+        <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px" onclick="copyPromptIdx(${i})">📋 복사</button>
+      </div>
+      <pre class="code-pre" style="max-height:140px">${escapeHtml(it.body)}</pre>
+    </div>
+  `).join("");
+  window.__promptItems = items;
+
+  document.getElementById("claude-md-code").textContent =
+`## Writing Style (Andrej Karpathy ASD-STE100 — 80% Rule)
+- Put the conclusion first. Skip greetings, filler, and closing fluff.
+- Write one idea per sentence. Target <= 25 Korean chars (<= 20 English words).
+- Use active voice and consistent terminology (1 word = 1 meaning).
+- Remove marketing modifiers ('매우', '혁신적인', '다양한', '사실상', '체계적인').
+- Preserve 100% of numbers, deadlines, formulas, and constraints.
+- Apply at 80% strictness so the tone stays clear and natural.
+- Escalate via Karpathy 4-Step Ladder when text alone is insufficient:
+  L1 STE100 Text -> L2 Mermaid Diagram -> L3 Interactive HTML -> L4 Short Video.`;
+}
+function copyPromptIdx(i){ copyText(window.__promptItems[i].body, window.__promptItems[i].t + " 복사 완료"); }
+
+function renderCasesAndUses(){
+  const tb = document.querySelector("#cases-table tbody");
+  tb.innerHTML = CASES_5.map((c,i)=>`
+    <tr style="cursor:pointer" onclick="loadCaseToAnalyzer(${i})" title="클릭하면 실시간 검사기로 불러옵니다">
+      <td><strong>${c.cat}</strong></td>
+      <td style="color:#FCA5A5">${escapeHtml(c.before)}</td>
+      <td style="color:#6EE7B7">${escapeHtml(c.after)}</td>
+      <td><span class="tag-mini t-ok">${c.delta}</span></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("ten-uses").innerHTML = TEN_USES.map((u,i)=>`
+    <button class="chip" onclick="copyText(TEN_USES[${i}][1], '${u[0]} 프롬프트 복사 완료')">${u[0]}</button>
+  `).join("");
+}
+function loadCaseToAnalyzer(i){
+  document.getElementById("direct-input").value = CASES_5[i].before;
+  const firstTab = document.querySelector("#panel-direct .sub-tab");
+  switchSubTab("direct","d-analyzer", firstTab);
+  runDirectTransform();
+  showToast("예시를 실시간 검사기로 불러왔습니다");
+}
+
+// ==================== CRAFT LOGIC ====================
+function toggleStage(el){ el.classList.toggle("done"); }
+
+function loadTechPreset(idx, btn){
+  document.querySelectorAll("#c-5stage .chip").forEach(c=>c.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+  const p = TECH_PRESETS[idx];
+  document.getElementById("nt-title").value = p.title;
+  document.getElementById("nt-url").value = p.url;
+  document.getElementById("nt-problem").value = p.problem;
+  document.getElementById("nt-mech").value = p.mech;
+  document.getElementById("nt-metric").value = p.metric;
+  document.getElementById("nt-const").value = p.constraint;
+  document.getElementById("nt-oss").value = p.oss;
+  updateDissect();
+}
+
+function updateDissect(){
+  const title = document.getElementById("nt-title").value.trim() || "(신기술 제목 미입력)";
+  const url = document.getElementById("nt-url").value.trim() || "N/A";
+  const prob = rewriteText(document.getElementById("nt-problem").value, 80).result || "-";
+  const mech = rewriteText(document.getElementById("nt-mech").value, 80).result || "-";
+  const met = rewriteText(document.getElementById("nt-metric").value, 80).result || "-";
+  const con = rewriteText(document.getElementById("nt-const").value, 80).result || "-";
+  const oss = rewriteText(document.getElementById("nt-oss").value, 80).result || "-";
+
+  const combined = [prob, mech, met, con, oss].join("\n");
+  const rep = auditText(combined);
+  const hasNum = /\d/.test(met);
+  const hasOss = oss.length >= 10 && oss !== "-";
+  const isCrossProject = /STE100|표준|규칙|프롬프트|감사|OS/i.test(title + " " + mech);
+
+  let gate = "DROP", gateCls = "gate-drop", assetTarget = "1단계 요약만 보관 후 종료";
+  if(hasNum && hasOss){
+    gate = isCrossProject ? "FULL + /zzos 동시 승격" : "FULL (1~5단계 완주)";
+    gateCls = "gate-full";
+    assetTarget = isCrossProject ? "/zzskills (zzskill[NNNN]) + /zzos (/zzNN 4조1셋트)" : "/zzskills (zzskill[NNNN]) 영구 금고 등록";
+  } else if(hasOss){
+    gate = "LITE (1→4단계 경량화)";
+    gateCls = "gate-lite";
+    assetTarget = "/zzskills (zzskill[NNNN]) 경량 카트리지";
+  }
+
+  const badge = document.getElementById("nt-gate-badge");
+  badge.textContent = gate;
+  badge.className = "gate-pill " + gateCls;
+  document.getElementById("nt-score-txt").textContent = `STE100 ${rep.score}점 (${rep.grade}) · 평균 ${rep.avgChars}자`;
+
+  document.getElementById("nt-preview").textContent =
+`# [TigerOS 5단계 표준 SOW] ${title}
+- 원본 URL: ${url}
+- 게이트 판정: ${gate} (STE100 ${rep.score}/100 · 평균 ${rep.avgChars}자)
+- 자산화 목표: ${assetTarget}
+
+## 1단계 — ASD-STE100 본질 해체
+1) 문제(Problem): ${prob.replace(/\n/g," ")}
+2) 핵심 메커니즘(Mechanism): ${mech.replace(/\n/g," ")}
+3) 정량 효과(Metric): ${met.replace(/\n/g," ")}
+4) 제약 조건(Constraint): ${con.replace(/\n/g," ")}
+5) Clean-Room $0 설계(/zzsota + /zzopensource): ${oss.replace(/\n/g," ")}
+
+## 2~5단계 실행 체크리스트
+- [Stage 2] /zzsota + /zzopensource 100% $0 복제 + /zzdod 실측 검증
+- [Stage 3] 한국 실무/교육 새 상황 부여 → Dual-Display 독자 웹앱 생성
+- [Stage 4] /zzassetization 자산화 → ${assetTarget}
+- [Stage 5] 5대 플랫폼 발행: GitHub(원천) → AWS(zzarchive.kr) · Vercel · HF → 모두아이`;
+}
+
+function selectDomain(idx, btn){
+  currentDomainIdx = idx;
+  document.querySelectorAll("#c-korean .chip").forEach(c=>c.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+  const d = DOMAINS[idx];
+  document.getElementById("domain-rule-card").innerHTML = `<h4>${d.name} 전용 ASD-STE100 규칙</h4><p>${d.rules}</p>`;
+  runDomainTransform(false);
+}
+
+function runDomainTransform(useDirect){
+  const d = DOMAINS[currentDomainIdx];
+  const src = useDirect ? (document.getElementById("direct-input").value.trim() || d.sample) : d.sample;
+  const res = rewriteText(src, 85);
+  const bullets = res.result.split("\n").map((ln,i)=>`${i+1}. ${ln}`).join("\n");
+  document.getElementById("domain-out-title").textContent = `${d.name} — 정제 완료 (${res.before.avgChars}자 → ${res.after.avgChars}자 · 숫자 ${res.numPct}%)`;
+  document.getElementById("domain-output").textContent =
+`[${d.name} · ASD-STE100 적용본]\n` +
+`지표: 평균 ${res.before.avgChars}자 -> ${res.after.avgChars}자 (-${res.redPct}%) | 점수 ${res.before.score}->${res.after.score} | 숫자 보존 ${res.numPct}%\n\n` +
+bullets;
+}
+
+function renderLadder(){
+  const topic = document.getElementById("lad-topic").value.trim() || "주제";
+  const comp = document.getElementById("lad-complex").value;
+  const rungs = [
+    {lv:"L1", title:"ASD-STE100 정제 텍스트", tool:"/zz56asd-ste100 (/zz정비매뉴얼)", desc:"25자 이내 단문 · 1문장 1개념 · 숫자 100% 보존", rec:true},
+    {lv:"L2", title:"구조 다이어그램 (Mermaid / SVG)", tool:"/zz23direct(d) · Mermaid", desc:"입력 → 메커니즘 → 정량 출력 흐름 시각화", rec:["medium","high","extreme"].includes(comp)},
+    {lv:"L3", title:"인터랙티브 웹 시뮬레이터 (Dual-Display HTML)", tool:"/zz26direct(webapp) · /zz40craft(webapp)", desc:"슬라이더·샘플을 직접 눌러 전/후 수치를 실측 체험", rec:["high","extreme"].includes(comp)},
+    {lv:"L4", title:"해설 쇼츠 / 시연 영상 (MP4)", tool:"/zz24direct(v) · /zz38craft(v)", desc:"38초~60초 핵심 시연 영상 + 자막 동기화", rec:comp==="extreme"}
+  ];
+  document.getElementById("ladder-list").innerHTML = rungs.map(r=>`
+    <div class="ladder-card ${r.rec?'rec':''}">
+      <div>
+        <div class="ladder-step">${r.lv} · ${r.title}</div>
+        <div style="font-size:12px;color:var(--muted)">${r.desc}</div>
+        <div class="ladder-tool">${r.tool}</div>
+      </div>
+      <span class="tag-mini ${r.rec?'t-ok':'t-len'}">${r.rec?'필수 권장':'선택'}</span>
+    </div>
+  `).join("");
+
+  const safeTopic = topic.replace(/["[\]()]/g,"");
+  document.getElementById("ladder-mermaid").textContent =
+`flowchart LR
+  A["원본 주제: ${safeTopic}"] --> B["L1: ASD-STE100 단문 정제 (<=25자)"]
+  B --> C["L2: Mermaid 구조도 / 전후 비교표"]
+  C --> D["L3: Dual-Display 인터랙티브 웹앱 ($0)"]
+  D --> E["L4: 38초 해설 쇼츠 + 5대 플랫폼 배포"]
+
+# TigerOS CLI 즉시 실행 명령:
+python "%USERPROFILE%\\tigersystem\\tigeros\\zzos\\zz56asd-ste100\\scripts\\zzasd_ste100_engine.py" ladder --topic "${safeTopic}" --complexity ${comp}`;
+}
+
+// ==================== INIT ====================
+(function init(){
+  document.getElementById("direct-input").addEventListener("input", runDirectTransform);
+  loadSample(0, document.querySelector("#d-analyzer .chip"));
+  renderPrompts();
+  renderCasesAndUses();
+  loadTechPreset(0, document.querySelector("#c-5stage .chip"));
+  selectDomain(0, document.querySelector("#c-korean .chip"));
+  renderLadder();
+
+  const h = (location.hash||"").toLowerCase();
+  if(h === "#direct") setView("direct");
+  else if(h === "#craft") setView("craft");
+  window.addEventListener("hashchange", ()=>{
+    const nh = (location.hash||"").toLowerCase();
+    if(nh === "#direct") setView("direct");
+    else if(nh === "#craft") setView("craft");
+    else setView("dual");
+  });
+})();
+</script>
+</body>
+</html>
